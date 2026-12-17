@@ -21,4 +21,4 @@ jobs:
           node-version: '22'
       - run: npm ci --legacy-peer-deps
       - run: npm run build
-      - run: npm test -- --watchAll=false --passWithNoTests
+      - run: npm test -- --watchAll=false
