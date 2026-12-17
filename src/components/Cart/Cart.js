@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useRef, useState } from 'react';
 
 import Modal from '../UI/Modal';
 import CartItem from './CartItem';
@@ -20,16 +20,29 @@ const Cart = (props) => {
     cartCtx.addItem({ ...item, amount: 1 });
   };
 
-  const postData = (event) => {
-    event.preventDefault();
-    let order = {
-      items: cartCtx.items,
-      priceTotal: cartCtx.totalAmount,
-      time: new Date().toLocaleString(),
-    };
+  const [status, setStatus] = useState('idle');
+  const [receipt, setReceipt] = useState('');
+  const submitting = useRef(false);
+  const busy = status === 'saving';
 
-
-    db.collection("Food").add(order);
+  const postData = async () => {
+    if (!hasItems || submitting.current) return;
+    submitting.current = true;
+    setStatus('saving');
+    try {
+      const order = await db.collection('Food').add({
+        items: cartCtx.items,
+        priceTotal: cartCtx.totalAmount,
+        time: new Date().toISOString(),
+      });
+      cartCtx.clearCart();
+      setReceipt(order.id);
+      setStatus('saved');
+    } catch {
+      setStatus('error');
+    } finally {
+      submitting.current = false;
+    }
   };
 
   const cartItems = (
@@ -48,18 +61,25 @@ const Cart = (props) => {
   );
 
   return (
-    <Modal onClose={props.onClose}>
+    <Modal onClose={busy ? undefined : props.onClose}>
+      {status === 'saved' && <p role="status">Order received. Reference {receipt}</p>}
+      {status === 'error' && <p role="alert">Order failed. Your cart is unchanged. Please retry.</p>}
+      {busy && <p role="status">Sending order…</p>}
+      <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0 }}>
+      {status !== 'saved' && <>
       {cartItems}
       <div className={classes.total}>
         <span>Total Amount</span>
         <span>{totalAmount}</span>
       </div>
+      </>}
       <div className={classes.actions}>
         <button className={classes['button--alt']} onClick={props.onClose}>
           Close
         </button>
         {hasItems && <button className={classes.button} onClick={postData}>Order</button>}
       </div>
+      </fieldset>
     </Modal>
   );
 };
