@@ -8,6 +8,7 @@ const defaultCartState = {
 };
 
 const cartReducer = (state, action) => {
+  if (action.type === 'CLEAR') return defaultCartState;
   if (action.type === 'ADD') {
     const updatedTotalAmount =
       state.totalAmount + action.item.price * action.item.amount;
@@ -74,6 +75,7 @@ const CartProvider = (props) => {
   };
 
   const cartContext = {
+    clearCart: () => dispatchCartAction({ type: 'CLEAR' }),
     items: cartState.items,
     totalAmount: cartState.totalAmount,
     addItem: addItemToCartHandler,
