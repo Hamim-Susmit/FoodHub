@@ -39,6 +39,7 @@ const cartReducer = (state, action) => {
       (item) => item.id === action.id
     );
     const existingItem = state.items[existingCartItemIndex];
+    if (!existingItem) return state;
     const updatedTotalAmount = state.totalAmount - existingItem.price;
     let updatedItems;
     if (existingItem.amount === 1) {
@@ -55,7 +56,7 @@ const cartReducer = (state, action) => {
     };
   }
 
-  return defaultCartState;
+  return state;
 };
 
 const CartProvider = (props) => {
